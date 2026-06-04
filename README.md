@@ -176,7 +176,7 @@ Expected error messages and URLs are externalized to the properties file. This k
 
 ## Author
 
-Nara Bayaraa — QA Automation Engineer based in Chicago, IL
+Nara Bayaraa | QA Automation Engineer | Chicago, IL
 
 - GitHub: https://github.com/Nara-Bayaraa
 - LinkedIn: https://linkedin.com/in/Nara-Bayaraa
