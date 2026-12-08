@@ -27,6 +27,12 @@ public class DriverManager {
                     ChromeOptions chromeOptions = new ChromeOptions();
                     chromeOptions.addArguments("--start-maximized");
                     chromeOptions.addArguments("--disable-notifications");
+                    // GitHub Actions runners have no display, so Chrome runs headless on CI. Local runs stay visible.
+                    boolean isCI = System.getenv("CI") != null;
+                    if (isCI) {
+                        chromeOptions.addArguments("--headless=new");
+                        chromeOptions.addArguments("--window-size=1920,1080");
+                    }
                     driver = new ChromeDriver(chromeOptions);
                     break;
                 case "firefox":

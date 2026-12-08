@@ -1,0 +1,35 @@
+name: Selenium Tests
+
+# Runs on push and PR to main. workflow_dispatch allows manual runs from the Actions tab.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Java 17 to match pom.xml. Maven cache speeds up later runs.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Run tests
+        run: mvn -B clean test
+
+      # Upload reports and failure screenshots even when tests fail.
+      - name: Upload Cucumber report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cucumber-report
+          path: |
+            target/cucumber-reports/
+            target/screenshots/
