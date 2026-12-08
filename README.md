@@ -1,89 +1,113 @@
+# ParaBank BDD Test Automation | Selenium, Java, TestNG, Cucumber
 
-# Parabank Selenium Java TestNG Cucumber Framework
+[![Selenium Tests](https://github.com/Nara-Bayaraa/Parabank-Selenium-Java-TestNG-Cucumber/actions/workflows/selenium-tests.yml/badge.svg)](https://github.com/Nara-Bayaraa/Parabank-Selenium-Java-TestNG-Cucumber/actions/workflows/selenium-tests.yml)
 
-A hybrid BDD automation framework for testing the Parabank banking application. Built with Selenium 4, TestNG, Cucumber, and the Page Object Model pattern.
+End-to-end UI tests for the login and registration flows of [ParaBank](https://parabank.parasoft.com/parabank/index.htm), a demo online banking app. Written in plain-English Gherkin, run by TestNG, and checked automatically by GitHub Actions on every push.
 
-Live application under test: https://parabank.parasoft.com/parabank/index.htm
+## At a glance
 
-## Why this project
-
-I built this framework to demonstrate enterprise level test automation patterns including scenario level state isolation, externalized configuration, and data driven test generation. It tests real production flows on the Parabank demo banking application including authentication, form validation, and registration.
+- **9 scenarios** across login and registration, positive and negative cases
+- **Runs in CI** on every push and pull request, with headless Chrome
+- **Fresh test data every run**, so registration never collides with an old user
+- **Failed scenarios rerun on their own** with one command
+- **Screenshot on failure**, saved and uploaded as a CI artifact
+- **Cross-browser** through one flag: Chrome, Firefox, Edge, Safari
 
 ## Tech stack
 
-| Tool | Version | Purpose |
+| Tool | Version | Used for |
 |---|---|---|
-| Java | 17 | Programming language |
-| Maven | 3.9 | Build tool |
+| Java | 17 | Language |
+| Maven | 3.9+ | Build and dependencies |
 | Selenium WebDriver | 4.18 | Browser automation |
+| Cucumber | 7.15 | BDD with Gherkin feature files |
 | TestNG | 7.9 | Test runner |
-| Cucumber | 7.15 | BDD framework with Gherkin |
-| WebDriverManager | 5.7 | Automatic driver setup |
-| DataFaker | 2.1 | Test data generation |
-| ExtentReports | 5.1 | HTML reporting |
-| Log4j2 | 2.24.3 | Logging |
+| WebDriverManager | 5.7 | Downloads the right browser driver |
+| DataFaker | 2.1 | Random, realistic test data |
+| GitHub Actions | | CI pipeline |
 
-## Skills demonstrated
+## How it's built
 
-- Test automation architecture design
-- Page Object Model with Page Factory
-- BDD with Cucumber and Gherkin
-- Scenario isolation through Cucumber Hooks
-- Test data generation with DataFaker
-- Tag based test execution for smoke and regression suites
-- Failed test rerun mechanism
-- HTML reporting with Cucumber and ExtentReports
-- Externalized configuration through properties files
+**Page Object Model with Page Factory.** Each page is one class with its locators and actions. When the UI changes, I fix one file, not every test.
 
-## Framework architecture
+**Declarative feature files.** Scenarios describe what the user does, not which button gets clicked. Expected error messages live in `configuration.properties`, so a wording change on the site is a one-line fix.
 
-The framework follows separation of concerns with four core layers.
+**Fresh browser per scenario.** The `@Before` hook clears cookies, and the `@After` hook quits the driver. No scenario depends on what the one before it left behind.
 
-**Pages layer.** Contains element locators and user interactions for each page. LoginPage and RegisterPage.
+**Test data factory.** `TestDataFactory` wraps DataFaker behind simple methods like `generateUsername()`. Steps stay readable, and every registration uses a new user.
 
-**Step definitions layer.** Maps Gherkin steps to Java methods and coordinates test actions. LoginSteps, RegisterSteps, and Hook.
+**Config you can override.** `ConfigReader` checks Maven system properties first, then the properties file. That's how `-Dbrowser=firefox` works without touching code.
 
-**Utilities layer.** Configuration reading, driver management, test data generation, browser helpers. ConfigReader, DriverManager, TestDataFactory, BrowserUtils.
-
-**Runners layer.** TestNG entry points for Cucumber execution. TestRunner for full suite, ReRunner for failed tests only.
-
-## Key design patterns
-
-**Page Object Model.** Each page is a class with locators and actions, keeping test logic separate from UI implementation.
-
-**Factory Pattern.** TestDataFactory generates realistic test data through static methods, hiding DataFaker behind a clean interface.
-
-**Singleton Driver.** DriverManager creates one WebDriver instance per test session using a static singleton, ensuring consistent driver access across page objects and step definitions.
-
-**Declarative BDD.** Feature files describe behavior in business language, not UI interactions. Expected messages live in a properties file, not the feature file.
-
-**Hooks lifecycle.** Hook class uses Before and After annotations to ensure scenario isolation by clearing cookies, capturing screenshots on failure, and quitting the driver. Prevents test pollution and guarantees reliable results regardless of execution order.
-
-
+**CI-aware driver.** `DriverManager` reads the `CI` environment variable. On GitHub Actions, Chrome runs headless at 1920x1080. Locally, the browser stays visible for debugging.
 
 ## Test coverage
 
-9 scenarios across 2 feature files.
+| Feature | Scenarios |
+|---|---|
+| Login | Valid login, empty username and password, empty username, empty password, invalid credentials |
+| Registration | Valid registration with generated data, missing first name, missing last name, username already taken |
 
-**Login flows.** Successful login, empty credentials, empty username, empty password, invalid credentials.
+Tags: `@smoke` for the critical path, `@regression` for full coverage.
 
-**Registration flows.** Successful registration with randomly generated data, empty first name, empty last name, existing username.
+## CI pipeline
 
-**Tags.** `@smoke` for critical paths, `@regression` for full coverage.
+The workflow in [`.github/workflows/selenium-tests.yml`](.github/workflows/selenium-tests.yml) runs on every push and pull request to `main`, and can be started by hand.
 
+1. Sets up Java 17 with a Maven dependency cache
+2. Runs `mvn -B clean test` with headless Chrome
+3. Uploads the Cucumber report and any failure screenshots as artifacts, even when tests fail
+
+## Run it locally
+
+**You need:** Java 17, Maven 3.9 or higher, and Google Chrome.
+
+```bash
+git clone https://github.com/Nara-Bayaraa/Parabank-Selenium-Java-TestNG-Cucumber.git
+cd Parabank-Selenium-Java-TestNG-Cucumber
+mvn clean test
+```
+
+Run one suite:
+
+```bash
+mvn clean test -Dcucumber.filter.tags="@smoke"
+mvn clean test -Dcucumber.filter.tags="@regression"
+```
+
+Run in another browser:
+
+```bash
+mvn clean test -Dbrowser=firefox
+mvn clean test -Dbrowser=edge
+```
+
+Rerun only the scenarios that failed last time:
+
+```bash
+mvn test -Dtest=ReRunner
+```
+
+## Reports
+
+| Output | Location |
+|---|---|
+| HTML report | `target/cucumber-reports/cucumber.html` |
+| JSON report | `target/cucumber-reports/cucumber.json` |
+| Failed scenarios list | `target/failedTests.txt` |
+| Failure screenshots | `target/screenshots/` |
 
 ## Project structure
 
-```
+```text
 src/main/java/com/qaportfolio
 ├── pages
 │   ├── LoginPage.java
 │   └── RegisterPage.java
 └── utils
+    ├── BrowserUtils.java
     ├── ConfigReader.java
     ├── DriverManager.java
-    ├── TestDataFactory.java
-    └── BrowserUtils.java
+    └── TestDataFactory.java
 
 src/main/resources
 └── configuration.properties
@@ -102,92 +126,10 @@ src/test/resources/features
 └── register.feature
 ```
 
----
-
-## How to run
-
-**Prerequisites:** Java 17 installed, Maven 3.9 or higher, Google Chrome installed.
-
-Clone the repo:
-
-```bash
-git clone https://github.com/Nara-Bayaraa/Parabank-Selenium-Java-TestNG-Cucumber.git
-cd Parabank-Selenium-Java-TestNG-Cucumber
-```
-
-Run all tests:
-
-```bash
-mvn clean test
-```
-
-Run only smoke tests:
-
-```bash
-mvn clean test -Dcucumber.filter.tags="@smoke"
-```
-
-Run only regression tests:
-
-```bash
-mvn clean test -Dcucumber.filter.tags="@regression"
-```
-
-Run with a different browser:
-
-```bash
-mvn clean test -Dbrowser=firefox
-mvn clean test -Dbrowser=edge
-```
-
-Rerun only failed tests from last run:
-
-```bash
-mvn test -Dtest=ReRunner
-```
-
-## Reports
-
-After a test run, reports are available at:
-
-| Report | Path |
-|---|---|
-| HTML report | `target/cucumber-reports/cucumber.html` |
-| JSON report | `target/cucumber-reports/cucumber.json` |
-| Failed scenarios | `target/failedTests.txt` |
-| Screenshots | `target/screenshots/` |
-| Logs | `logs/test-execution.log` |
-
-## Configuration
-
-Test data, URLs, and expected error messages live in `src/main/resources/configuration.properties`. Update values there to point the tests at a different environment without changing code.
-
-```properties
-baseUrl=https://parabank.parasoft.com/parabank/index.htm
-browser=chrome
-explicitWait=10
-```
-
-## Test data management
-
-Realistic test data is generated on the fly using DataFaker through the TestDataFactory utility. Every run uses fresh, unique data for registration flows, preventing test data conflicts on a shared demo environment.
-
-Expected error messages and URLs are externalized to the properties file. This keeps feature files business readable and makes the framework easy to maintain when UI copy changes.
-
 ## Author
 
-Nara Bayaraa | QA Automation Engineer | Chicago, IL
+Nara Bayaraa, QA Automation Engineer based in Chicago, IL
 
 - GitHub: https://github.com/Nara-Bayaraa
 - LinkedIn: https://linkedin.com/in/Nara-Bayaraa
-- Email: narab.qa@gmail.com
-
-## License
-
-This project is for portfolio and educational purposes.
-
----
-
-**Happy Testing! 🚀**
-
----
+- Email: nara.byra@gmail.com
